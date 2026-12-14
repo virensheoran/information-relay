@@ -31,6 +31,11 @@ class FakeRelay:
         self.sent.append(text)
 
 
+class FailingRelay(FakeRelay):
+    async def send(self, text):
+        raise RuntimeError("telegram offline")
+
+
 class FakeHub:
     def __init__(self):
         self.payloads = []
@@ -87,6 +92,30 @@ def test_websocket_requires_cookie():
         with pytest.raises(Exception):
             with c.websocket_connect("/ws") as ws:
                 ws.receive_json()
+
+
+def test_send_failure_reports_error_and_keeps_socket():
+    with client_with(FailingRelay()) as c:
+        c.post("/login", data={"password": "pw"})
+        with c.websocket_connect("/ws") as ws:
+            ws.receive_json()
+            ws.send_json({"type": "send", "text": "hi"})
+            err = ws.receive_json()
+            assert err["type"] == "error"
+            assert "offline" in err["text"]
+            ws.send_json({"type": "send", "text": "again"})
+            assert ws.receive_json()["type"] == "error"
+        with c.websocket_connect("/ws") as ws2:
+            history = ws2.receive_json()
+            assert [m["text"] for m in history["messages"]] == []
+
+
+def test_invalid_session_gives_clear_error():
+    env = dict(ENV)
+    env["TG_SESSION"] = "garbage"
+    with pytest.raises(RuntimeError, match="TG_SESSION"):
+        with TestClient(create_app(load_settings(env))):
+            pass
 
 
 def test_websocket_send_calls_relay_and_echoes():

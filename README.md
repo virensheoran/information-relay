@@ -37,6 +37,13 @@ is exposed for free with a Cloudflare Tunnel.
 .\start.ps1
 ```
 
+Or double-click `start.bat`, which bypasses the Windows script policy for you. If
+`.\start.ps1` is blocked by the execution policy, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
 The console prints a local URL and a `https://…trycloudflare.com` public URL.
 Open the public URL, enter `SITE_PASSWORD`, and chat. The tunnel URL changes every
 restart of the quick tunnel; for a stable address, create a free Cloudflare account

@@ -8,7 +8,7 @@ SALT = "information-auth"
 
 
 def check_password(given: str, expected: str) -> bool:
-    return hmac.compare_digest(given, expected)
+    return hmac.compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
 
 
 def _serializer(secret: str) -> URLSafeTimedSerializer:

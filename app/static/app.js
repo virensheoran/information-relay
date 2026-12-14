@@ -19,6 +19,17 @@ function addMessage(message) {
   log.scrollTop = log.scrollHeight;
 }
 
+function addSystem(text) {
+  const row = document.createElement("div");
+  row.className = "msg system";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
 let socket;
 
 function connect() {
@@ -40,6 +51,8 @@ function connect() {
       data.messages.forEach(addMessage);
     } else if (data.type === "message") {
       addMessage(data);
+    } else if (data.type === "error") {
+      addSystem(data.text);
     }
   };
 }

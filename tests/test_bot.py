@@ -1,3 +1,5 @@
+import pytest
+
 from app.bot import TelegramRelay
 
 
@@ -6,8 +8,15 @@ class FakeClient:
         self.sent = []
         self.connected = False
         self.handlers = []
+        self.authorized = True
+        self.connect_error = None
+
+    async def is_user_authorized(self):
+        return self.authorized
 
     async def connect(self):
+        if self.connect_error is not None:
+            raise self.connect_error
         self.connected = True
 
     async def disconnect(self):
@@ -38,6 +47,22 @@ async def test_incoming_text_reaches_callback():
     relay.on_message = on_message
     await relay._emit("hello", has_media=False)
     assert got == ["hello"]
+
+
+async def test_start_raises_when_not_authorized():
+    client = FakeClient()
+    client.authorized = False
+    relay = TelegramRelay(client, "@bot")
+    with pytest.raises(RuntimeError, match="app.login"):
+        await relay.start()
+
+
+async def test_start_wraps_connect_error():
+    client = FakeClient()
+    client.connect_error = RuntimeError("AuthKeyUnregistered")
+    relay = TelegramRelay(client, "@bot")
+    with pytest.raises(RuntimeError, match="app.login"):
+        await relay.start()
 
 
 async def test_media_without_text_uses_placeholder():

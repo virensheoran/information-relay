@@ -34,9 +34,13 @@ def _build_relay(settings: Settings):
 
     from app.bot import TelegramRelay
 
-    client = TelegramClient(
-        StringSession(settings.tg_session), settings.tg_api_id, settings.tg_api_hash
-    )
+    try:
+        session = StringSession(settings.tg_session)
+    except Exception as exc:
+        raise RuntimeError(
+            f"TG_SESSION is invalid ({exc}); run python -m app.login"
+        ) from exc
+    client = TelegramClient(session, settings.tg_api_id, settings.tg_api_hash)
     return TelegramRelay(client, settings.bot_username)
 
 
@@ -117,10 +121,18 @@ def create_app(settings: Settings | None = None, relay=None) -> FastAPI:
                 text = (data.get("text") or "").strip()
                 if not text:
                     continue
+                try:
+                    await ws.app.state.relay.send(text)
+                except Exception as exc:
+                    await ws.send_json(
+                        {"type": "error", "text": f"Message not sent: {exc}"}
+                    )
+                    continue
                 message = history.add("user", text)
                 await hub.broadcast({"type": "message", **message.to_dict()})
-                await ws.app.state.relay.send(text)
         except WebSocketDisconnect:
+            pass
+        finally:
             hub.disconnect(ws)
 
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")

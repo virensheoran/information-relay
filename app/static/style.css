@@ -149,6 +149,16 @@ a {
   color: #fff;
 }
 
+.msg.system {
+  justify-content: center;
+}
+
+.msg.system .bubble {
+  background: #3a2326;
+  color: #fca5a5;
+  font-size: 13px;
+}
+
 .composer {
   display: flex;
   gap: 10px;

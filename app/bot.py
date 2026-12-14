@@ -12,7 +12,13 @@ class TelegramRelay:
         self.on_message: Callable[[str], Awaitable[None]] | None = None
 
     async def start(self) -> None:
-        await self.client.connect()
+        try:
+            await self.client.connect()
+        except Exception as exc:
+            raise RuntimeError(
+                f"Telegram connection failed ({exc}); if the session was revoked, "
+                "run python -m app.login"
+            ) from exc
         if not await self.client.is_user_authorized():
             raise RuntimeError("Telegram session invalid; run python -m app.login")
         from telethon import events
