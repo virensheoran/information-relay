@@ -1,0 +1,10 @@
+fastapi
+python-multipart
+uvicorn[standard]
+telethon
+jinja2
+itsdangerous
+python-dotenv
+pytest
+pytest-asyncio
+httpx

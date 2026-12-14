@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Information</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Information</h1>
+      <p class="muted">Chatting with {{ bot_username }}</p>
+    </div>
+    <div class="topbar-right">
+      <span id="status" class="status">connecting…</span>
+      <a href="/logout">Log out</a>
+    </div>
+  </header>
+
+  <main id="log" class="log" aria-live="polite"></main>
+
+  <form id="composer" class="composer">
+    <input id="text" name="text" type="text" placeholder="Type a message…" autocomplete="off" autofocus>
+    <button type="submit">Send</button>
+  </form>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
