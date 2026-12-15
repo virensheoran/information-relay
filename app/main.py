@@ -99,6 +99,10 @@ def create_app(settings: Settings | None = None, relay=None) -> FastAPI:
         response.delete_cookie(COOKIE)
         return response
 
+    @app.get("/health")
+    async def health():
+        return {"ok": True}
+
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):
         token = ws.cookies.get(COOKIE, "")
