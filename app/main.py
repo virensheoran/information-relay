@@ -67,6 +67,7 @@ def create_app(settings: Settings | None = None, relay=None) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     async def index(request: Request):
         if authenticated(request):
+            history.clear()
             return templates.TemplateResponse(
                 request,
                 "chat.html",

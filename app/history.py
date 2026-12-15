@@ -48,3 +48,6 @@ class ChatHistory:
 
     def recent(self) -> list[ChatMessage]:
         return list(self._items)
+
+    def clear(self) -> None:
+        self._items.clear()
