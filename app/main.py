@@ -21,8 +21,8 @@ templates = Jinja2Templates(directory=str(BASE / "templates"))
 
 
 def make_relay_handler(history: ChatHistory, hub: ConnectionManager):
-    async def handler(text: str) -> None:
-        message = history.add("bot", text)
+    async def handler(text: str, message_id=None, buttons=None) -> None:
+        message = history.add("bot", text, id=message_id, buttons=buttons)
         await hub.broadcast({"type": "message", **message.to_dict()})
 
     return handler
@@ -116,24 +116,52 @@ def create_app(settings: Settings | None = None, relay=None) -> FastAPI:
         try:
             while True:
                 data = await ws.receive_json()
-                if data.get("type") != "send":
-                    continue
-                text = (data.get("text") or "").strip()
-                if not text:
-                    continue
-                try:
-                    await ws.app.state.relay.send(text)
-                except Exception as exc:
-                    await ws.send_json(
-                        {"type": "error", "text": f"Message not sent: {exc}"}
-                    )
-                    continue
-                message = history.add("user", text)
-                await hub.broadcast({"type": "message", **message.to_dict()})
+                kind = data.get("type")
+
+                if kind == "send":
+                    text = (data.get("text") or "").strip()
+                    if not text:
+                        continue
+                    try:
+                        await ws.app.state.relay.send(text)
+                    except Exception as exc:
+                        await ws.send_json(
+                            {"type": "error", "text": f"Message not sent: {exc}"}
+                        )
+                        continue
+                    message = history.add("user", text)
+                    await hub.broadcast({"type": "message", **message.to_dict()})
+
+                elif kind == "click":
+                    message_id = data.get("id")
+                    row = data.get("r")
+                    col = data.get("c")
+                    if not isinstance(message_id, int) or not isinstance(row, int) or not isinstance(col, int):
+                        continue
+                    try:
+                        result = await ws.app.state.relay.click(message_id, row, col)
+                    except Exception as exc:
+                        await ws.send_json(
+                            {"type": "error", "text": f"Button click failed: {exc}"}
+                        )
+                        continue
+                    if isinstance(result, str) and result.strip():
+                        await ws.send_json({"type": "notice", "text": result})
+                    else:
+                        label = (data.get("text") or "button").strip()
+                        await ws.send_json({"type": "notice", "text": f"Clicked: {label}"})
         except WebSocketDisconnect:
             pass
         finally:
             hub.disconnect(ws)
 
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+
+    @app.middleware("http")
+    async def no_cache_static(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     return app

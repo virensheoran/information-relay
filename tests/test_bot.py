@@ -41,12 +41,12 @@ async def test_incoming_text_reaches_callback():
     relay = TelegramRelay(client, "@bot")
     got = []
 
-    async def on_message(text):
-        got.append(text)
+    async def on_message(text, message_id=None, buttons=None):
+        got.append((text, message_id, buttons))
 
     relay.on_message = on_message
-    await relay._emit("hello", has_media=False)
-    assert got == ["hello"]
+    await relay._emit("hello", has_media=False, message_id=42, buttons=[[{"text": "A", "r": 0, "c": 0}]])
+    assert got == [("hello", 42, [[{"text": "A", "r": 0, "c": 0}]])]
 
 
 async def test_start_raises_when_not_authorized():
@@ -69,7 +69,7 @@ async def test_media_without_text_uses_placeholder():
     relay = TelegramRelay(FakeClient(), "@bot")
     got = []
 
-    async def on_message(text):
+    async def on_message(text, message_id=None, buttons=None):
         got.append(text)
 
     relay.on_message = on_message

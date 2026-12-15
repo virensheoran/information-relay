@@ -127,6 +127,13 @@ a {
 
 .msg {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.msg.user {
+  align-items: flex-end;
 }
 
 .msg.user {
@@ -157,6 +164,37 @@ a {
   background: #3a2326;
   color: #fca5a5;
   font-size: 13px;
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(680px, 82%);
+}
+
+.button-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tg-btn {
+  margin: 0;
+  width: auto;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #3b82f6;
+  background: #172033;
+  color: #9ec5ff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.tg-btn:hover {
+  background: #1f2d45;
 }
 
 .composer {

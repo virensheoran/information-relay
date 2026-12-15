@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from pathlib import Path
 from typing import Mapping
 
 from dotenv import load_dotenv
@@ -24,11 +25,13 @@ async def main() -> None:
     async with TelegramClient(StringSession(), api_id, api_hash) as client:
         await client.start()
         me = await client.get_me()
+        session = client.session.save()
+        Path(".session_string").write_text(session, encoding="utf-8")
         print("")
         print("=" * 60)
-        print("Paste this into TG_SESSION in .env:")
+        print("Session saved to .session_string (no need to copy anything).")
         print("")
-        print(client.session.save())
+        print(session)
         print("=" * 60)
         print(f"Logged in as {me.first_name} (@{me.username})")
         print("You can close this window and your Telegram app now.")

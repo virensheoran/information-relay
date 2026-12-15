@@ -15,6 +15,46 @@ function addMessage(message) {
   bubble.textContent = message.text;
 
   row.appendChild(bubble);
+
+  if (message.sender === "bot" && Array.isArray(message.buttons)) {
+    const wrap = document.createElement("div");
+    wrap.className = "buttons";
+    message.buttons.forEach((btnRow) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "button-row";
+      btnRow.forEach((btn) => {
+        if (btn.url) {
+          const a = document.createElement("a");
+          a.className = "tg-btn";
+          a.textContent = btn.text;
+          a.href = btn.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          rowEl.appendChild(a);
+        } else {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "tg-btn";
+          b.textContent = btn.text;
+          b.addEventListener("click", () => {
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+              addSystem("Not connected. Refresh the page.");
+              return;
+            }
+            b.disabled = true;
+            socket.send(
+              JSON.stringify({ type: "click", id: message.id, r: btn.r, c: btn.c, text: btn.text })
+            );
+            setTimeout(() => { b.disabled = false; }, 1500);
+          });
+          rowEl.appendChild(b);
+        }
+      });
+      wrap.appendChild(rowEl);
+    });
+    row.appendChild(wrap);
+  }
+
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
 }
@@ -52,6 +92,8 @@ function connect() {
     } else if (data.type === "message") {
       addMessage(data);
     } else if (data.type === "error") {
+      addSystem(data.text);
+    } else if (data.type === "notice") {
       addSystem(data.text);
     }
   };
