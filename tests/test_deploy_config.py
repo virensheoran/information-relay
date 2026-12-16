@@ -60,3 +60,11 @@ def test_deploy_runbook_covers_oracle_flow():
 
 def test_readme_mentions_permanent_host():
     assert "DEPLOY.md" in _read("README.md")
+
+
+def test_keep_alive_workflow_pings_permanent_url():
+    text = _read(".github/workflows/keep-alive.yml")
+    assert "schedule:" in text
+    assert 'cron: "*/5 * * * *"' in text
+    assert "curl -fsS https://information-relay.onrender.com/health" in text
+    assert "workflow_dispatch:" in text
