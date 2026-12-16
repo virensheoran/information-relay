@@ -40,26 +40,33 @@ def test_gitignore_ignores_env():
     assert ".env" in _read(".gitignore").splitlines()
 
 
-def test_deploy_runbook_covers_oracle_flow():
+def test_deploy_runbook_covers_render_flow():
     text = _read("DEPLOY.md")
     for literal in (
-        "ap-mumbai-1",
-        "ap-singapore-1",
-        "24.04",
-        "Ampere",
-        "ufw allow",
-        "scp .env",
-        "docker compose up -d",
-        "DuckDNS",
-        "app.login",
+        "render.com",
+        "information-relay.onrender.com",
+        "Sign in with GitHub",
+        "Free",
+        "BOT_USERNAME",
+        "SITE_PASSWORD",
+        "TG_SESSION",
+        "TG_API_ID",
+        "TG_API_HASH",
+        "SECRET_KEY",
+        ".github/workflows/keep-alive.yml",
+        "60 days",
+        "never commit",
         "/health",
-        "reboot",
+        "connected",
+        "app.login",
     ):
         assert literal in text
 
 
-def test_readme_mentions_permanent_host():
-    assert "DEPLOY.md" in _read("README.md")
+def test_readme_mentions_render_host():
+    text = _read("README.md")
+    assert "Render" in text
+    assert "DEPLOY.md" in text
 
 
 def test_keep_alive_workflow_pings_permanent_url():

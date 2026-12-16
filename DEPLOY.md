@@ -1,143 +1,96 @@
-# 24/7 permanent hosting (Oracle Cloud Always Free VM)
+# Permanent hosting on Render (no card, no PC)
 
-GitHub Pages cannot run this app: it needs a Python server, a WebSocket, and a saved
-Telegram session. The permanent setup runs the app on an always-on Oracle Always Free
-VM. Nothing runs from the owner's PC.
+This app needs a Python server, a WebSocket, and a saved Telegram session, so it cannot
+run on GitHub Pages. The permanent copy is a free Render web service. Oracle Cloud
+remains a fallback if you later get a card, but Render needs none and your PC can stay
+off.
 
 ## Before you start
 
-- **Oracle Cloud account (owner only).** Oracle asks for a card for identity
-  verification; nothing is charged while the account stays inside the Always Free
-  tier. Do not upgrade the account.
-- **Free DuckDNS account** for a stable hostname (no card needed). Pick a subdomain,
-  for example `information-relay-viren.duckdns.org`.
-- The local `.env` from this PC — it already holds the bot handle, site password,
-  API credentials and Telegram session. Never commit it or paste its values into a
-  repo file.
+- Create a free Render account at <https://dashboard.render.com/register> with
+  **Sign in with GitHub** — no card, no payment method, no phone verification.
+- The existing public repo: `https://github.com/virensheoran/information-relay`.
+- The local `.env` from this PC, which already holds the bot handle, site password,
+  API credentials, and Telegram session. **never commit** it or paste its values into
+  any repo file; they go only into Render's private variables.
 
-## 1. Create the VM
+## 1. Create the service
 
-In Oracle Cloud, create an **Always Free Ampere A1** instance running **Ubuntu 24.04**:
+1. In the Render dashboard click **New** → **Web Service**.
+2. Select the `virensheoran/information-relay` repo and click **Connect**.
+3. Name: `information-relay`.
+4. Runtime: **Docker** (Render detects the existing `Dockerfile`).
+5. Branch: `master`.
+6. Plan: **Free** (0.1 CPU / 512 MB, no card).
+7. Do not change the build or start command; the Dockerfile's `CMD` binds `0.0.0.0`
+   and reads Render's `PORT`.
 
-- Region: `ap-mumbai-1`. If Ampere capacity is unavailable there, use
-  `ap-singapore-1` instead.
-- Shape: Ampere A1, 1 OCPU / 6 GB (already more than this app needs).
-- Add your SSH public key when prompted. SSH user is `ubuntu`.
+## 2. Add environment variables
 
-## 2. Reserve a static IP
+Add exactly these six variables in Render's **Environment** section, copying each value
+from the local `.env`:
 
-In the Oracle networking section, reserve one of the free static public IPs and
-attach it to the VM. This keeps the hostname valid forever.
+- `BOT_USERNAME`
+- `SITE_PASSWORD`
+- `TG_SESSION`
+- `TG_API_ID`
+- `TG_API_HASH`
+- `SECRET_KEY`
 
-## 3. Open the ports
+They are private to the service. Do not put them in `docker-compose.yml`, `Caddyfile`,
+or any file pushed to GitHub.
 
-In the VM's VCN security list, add an ingress rule for TCP **80** and **443** from
-`0.0.0.0/0`. No other port is exposed; the app's 8000 stays inside the container
-network.
+## 3. Deploy
 
-## 4. Install Docker on the VM
+Click **Create Web Service** and wait for the status to become **Live**. Your permanent
+address is `https://information-relay.onrender.com`. It never expires and does not
+change on restart. If Render assigns a different address because the name is taken,
+use that address in the two checks below and update
+`.github/workflows/keep-alive.yml` and this file to match before finishing.
 
-```bash
-sudo apt update && sudo apt install -y docker.io git
-sudo systemctl enable --now docker
-```
+## 4. Verify HTTPS
 
-## 5. Get the code
-
-```bash
-git clone https://github.com/virensheoran/information-relay.git ~/information-relay
-cd ~/information-relay
-```
-
-## 6. Copy the secrets to the VM
-
-From the Windows PC (replace `<VM-IP>` with the reserved IP):
+From this PC:
 
 ```powershell
-scp .env ubuntu@<VM-IP>:~/information-relay/.env
+curl -fsS https://information-relay.onrender.com/health
 ```
 
-On the VM, add the hostname to that `.env` (replace with your own DuckDNS name):
+Expected output: `{"ok":true}`. Open the same address in Chrome: you must see the
+padlock and the login screen, with no warning page.
 
-```bash
-printf '\nDOMAIN=information-relay-viren.duckdns.org\n' >> ~/information-relay/.env
-```
+## 5. Verify the relay
 
-Check that the secrets arrived without printing them:
-
-```bash
-grep -c '^TG_SESSION=' ~/information-relay/.env   # must print 1
-git -C ~/information-relay ls-files .env          # must print nothing
-```
-
-## 7. Point DuckDNS at the VM
-
-In DuckDNS, set the subdomain's A record to the reserved VM IP.
-
-## 8. Allow the ports on the VM itself
-
-```bash
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-```
-
-## 9. Start the stack
-
-```bash
-cd ~/information-relay
-docker compose up -d --build
-docker compose ps          # app and caddy must both be Up
-curl -fsS -k https://<VM-IP>/health
-```
-
-Caddy obtains a certificate on the first HTTPS request to the DuckDNS name.
-
-## 10. Verify HTTPS
-
-From the PC:
-
-```powershell
-curl -fsS https://information-relay-viren.duckdns.org/health
-```
-
-Expected: `{"ok":true}`. Open the same URL in a browser and confirm the padlock and
-no warning page before the login screen.
-
-## 11. Verify the relay
-
-Open the site, enter `SITE_PASSWORD`, confirm the banner says `connected`, and send a
-test message. Confirm it appears in Telegram with `@GrpAnOnYmOusOsInT_bot` and that
+Open the site, enter `SITE_PASSWORD`, and confirm the banner says `connected`. Send a
+test message, confirm it appears in Telegram with `@GrpAnOnYmOusOsInT_bot`, and confirm
 the bot's reply appears in the web chat.
 
-## If Telegram logs the session out
+## 6. Keep it awake
 
-A datacenter IP can trigger a one-time Telegram check. The owner must supply the
-phone code and 2FA; run this on the VM with the owner present:
+Render's free plan stops a service after 15 minutes without traffic. This repo ships
+`.github/workflows/keep-alive.yml`, which sends `curl -fsS` to `/health` every 5
+minutes (`*/5 * * * *`) so the service stays warm. It uses no secrets and no card.
 
-```bash
-docker compose run --rm app python -m app.login
+- Free allowance is 750 instance-hours per calendar month; staying up 24/7 uses about
+  720 hours, so this fits. Check Render's usage page if you add other free services.
+- GitHub disables scheduled workflows after **60 days** with no commits. Push any small
+  commit at least every 60 days to keep the pings enabled.
+- If a ping is late, the next visitor waits about one minute while Render wakes the
+  service; bot replies during that minute are missed.
+
+## 7. If Telegram logs the session out
+
+A datacenter IP can trigger a one-time Telegram check. On this PC run:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.login
 ```
 
-Put the printed session into `TG_SESSION=` in `~/information-relay/.env` with
-`nano ~/information-relay/.env`, then:
+Enter the phone code and 2FA when asked, then copy the printed session into Render's
+`TG_SESSION` variable and redeploy. Repeat the relay check in step 5. Do not put the
+new session in a tracked file.
 
-```bash
-docker compose restart app
-```
-
-Repeat the relay check in step 11.
-
-## After a VM reboot
-
-Both containers are set to `restart: unless-stopped`, so they should return on their
-own. Confirm:
-
-```bash
-cd ~/information-relay && docker compose ps
-curl -fsS https://information-relay-viren.duckdns.org/health
-```
-
-## Security warning
+## 8. Security warning
 
 Anyone with the site password can send messages as your Telegram account. Keep the
-password private and do not share the `.env` or the session string.
+password private and never share the `.env`, the session string, or Render's variables.

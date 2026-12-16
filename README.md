@@ -3,9 +3,10 @@
 A small password-protected web chat that relays messages to a Telegram bot through
 a saved Telegram user session, and shows the bot's replies live.
 
-The permanent 24/7 copy runs on an Oracle Always Free VM with a stable HTTPS address;
-see `DEPLOY.md`. The instructions below are for running and changing a local copy on
-this PC.
+The permanent copy runs on Render's free web service at
+`https://information-relay.onrender.com`, with no card and no PC required; see
+`DEPLOY.md`. The instructions below are for running and changing a local copy on this
+PC.
 
 ## One-time setup
 
