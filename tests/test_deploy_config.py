@@ -38,3 +38,25 @@ def test_env_example_documents_domain():
 
 def test_gitignore_ignores_env():
     assert ".env" in _read(".gitignore").splitlines()
+
+
+def test_deploy_runbook_covers_oracle_flow():
+    text = _read("DEPLOY.md")
+    for literal in (
+        "ap-mumbai-1",
+        "ap-singapore-1",
+        "24.04",
+        "Ampere",
+        "ufw allow",
+        "scp .env",
+        "docker compose up -d",
+        "DuckDNS",
+        "app.login",
+        "/health",
+        "reboot",
+    ):
+        assert literal in text
+
+
+def test_readme_mentions_permanent_host():
+    assert "DEPLOY.md" in _read("README.md")

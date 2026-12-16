@@ -1,8 +1,11 @@
 # Information
 
 A small password-protected web chat that relays messages to a Telegram bot through
-a saved Telegram user session, and shows the bot's replies live. Runs on this PC and
-is exposed for free with a Cloudflare Tunnel.
+a saved Telegram user session, and shows the bot's replies live.
+
+The permanent 24/7 copy runs on an Oracle Always Free VM with a stable HTTPS address;
+see `DEPLOY.md`. The instructions below are for running and changing a local copy on
+this PC.
 
 ## One-time setup
 
@@ -46,8 +49,8 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 
 The console prints a local URL and a `https://…trycloudflare.com` public URL.
 Open the public URL, enter `SITE_PASSWORD`, and chat. The tunnel URL changes every
-restart of the quick tunnel; for a stable address, create a free Cloudflare account
-and a named tunnel.
+restart of the quick tunnel; it is only for local testing. The permanent address is
+described in `DEPLOY.md`.
 
 ## Notes
 
