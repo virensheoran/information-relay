@@ -86,6 +86,13 @@ VM as the host.
   Telegram invalidates it from the datacenter IP, run the existing `app.login`
   interactively inside the container on the VM, paste the new session into the VM
   `.env`, and restart. Document both paths in `DEPLOY.md`.
+- **Local `.env` is the source of truth (verified during review):** all six required
+  keys are present and non-empty, so it can be copied as-is; no hosting-specific
+  value changes are planned.
+- **Interactive re-login belongs to the owner (my call):** `app.login` needs the
+  phone code / 2FA, which only they can supply. The deploy plan includes an explicit
+  stop-and-wait step with me driving the command over SSH and the owner supplying the
+  code, so the rollout never stalls without an agreed owner.
 - **Reliability:** `restart: unless-stopped` on both containers; the cloud VM is
   always on. No auto-update, so a restart never silently pulls a broken image.
 - **Verification:** `curl https://DOMAIN/health` returns `{"ok":true}`; the browser
@@ -95,10 +102,14 @@ VM as the host.
 
 ## Owner-provided (cannot be delegated)
 
-- Create the Oracle Always Free account and the Ubuntu Ampere VM.
-- Pick the DuckDNS subdomain name and create the free DuckDNS account.
+- Create the Oracle Always Free account and the Ubuntu 24.04 Ampere VM (not created
+  yet). The plan starts with this as a prerequisite step.
+- Pick the DuckDNS subdomain name and create the free DuckDNS account, pointing it at
+  the VM's reserved IP. If they decline, the explicit fallback is bare
+  `http://<reserved-ip>` with no TLS and only port 80 open.
 - Decide whether to give me the VM public IP and an SSH key/path so I can run the
-  deploy directly. If not, I will give exact copy-paste commands instead.
+  deploy and verification directly. If not, the deliverable is a copy-paste runbook
+  for the owner and "done" ends at handed-off instructions, not a verified live site.
 
 ## Left to the builder
 
